@@ -22,17 +22,15 @@ pipeline {
 
     stage('Test') {
       steps {
-        sh 'docker run --rm --volume "$WORKSPACE:/app" --workdir /app node:22-alpine npm test'
+        bat 'docker run --rm --mount "type=bind,source=%WORKSPACE%,target=/app" --workdir /app node:22-alpine npm test'
       }
     }
 
     stage('Build Docker image') {
       steps {
-        sh '''
-          docker build \
-            --tag "$LOCAL_IMAGE_NAME:$BUILD_NUMBER" \
-            --tag "$LOCAL_IMAGE_NAME:latest" \
-            .
+        bat '''
+          @echo off
+          docker build --tag "%LOCAL_IMAGE_NAME%:%BUILD_NUMBER%" --tag "%LOCAL_IMAGE_NAME%:latest" .
         '''
       }
     }
@@ -54,16 +52,27 @@ pipeline {
             passwordVariable: 'DOCKERHUB_TOKEN'
           )
         ]) {
-          sh '''
-            set -e
-            IMAGE_NAME="$(printf '%s' "$DOCKERHUB_USERNAME" | tr '[:upper:]' '[:lower:]')/jk-docker-ci"
-            trap 'docker logout' EXIT
-            printf '%s' "$DOCKERHUB_TOKEN" |
-              docker login --username "$DOCKERHUB_USERNAME" --password-stdin
-            docker tag "$LOCAL_IMAGE_NAME:$BUILD_NUMBER" "$IMAGE_NAME:$BUILD_NUMBER"
-            docker tag "$LOCAL_IMAGE_NAME:latest" "$IMAGE_NAME:latest"
-            docker push "$IMAGE_NAME:$BUILD_NUMBER"
-            docker push "$IMAGE_NAME:latest"
+          script {
+            env.DOCKERHUB_IMAGE_NAME = "${env.DOCKERHUB_USERNAME.toLowerCase()}/jk-docker-ci"
+          }
+          bat '''
+            @echo off
+            echo %DOCKERHUB_TOKEN%| docker login --username "%DOCKERHUB_USERNAME%" --password-stdin
+            if errorlevel 1 goto failed
+            docker tag "%LOCAL_IMAGE_NAME%:%BUILD_NUMBER%" "%DOCKERHUB_IMAGE_NAME%:%BUILD_NUMBER%"
+            if errorlevel 1 goto failed
+            docker tag "%LOCAL_IMAGE_NAME%:latest" "%DOCKERHUB_IMAGE_NAME%:latest"
+            if errorlevel 1 goto failed
+            docker push "%DOCKERHUB_IMAGE_NAME%:%BUILD_NUMBER%"
+            if errorlevel 1 goto failed
+            docker push "%DOCKERHUB_IMAGE_NAME%:latest"
+            if errorlevel 1 goto failed
+            docker logout
+            exit /b %ERRORLEVEL%
+            :failed
+            set "BUILD_RESULT=%ERRORLEVEL%"
+            docker logout
+            exit /b %BUILD_RESULT%
           '''
         }
       }

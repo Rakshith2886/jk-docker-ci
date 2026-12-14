@@ -30,7 +30,7 @@ Create a Docker Hub repository named `jk-docker-ci`. In Jenkins, create a Pipeli
 
 Run the first build manually. The Jenkinsfile then polls GitHub every five minutes, tests and builds changes, and publishes build-number and `latest` tags to Docker Hub when `main` changes. Polling is used because `localhost:8080` cannot receive GitHub webhooks.
 
-Use a Linux Jenkins agent with Docker installed. Add a Jenkins username/password credential with ID `dockerhub-credentials`; use your Docker Hub username and an access token as the password.
+The Jenkinsfile supports the Windows Jenkins controller at `http://localhost:8080`; Docker Desktop must be running and accessible to the Jenkins service account. Add a Jenkins username/password credential with ID `dockerhub-credentials`; use your Docker Hub username and an access token as the password.
 
 ## Push the project to GitHub
 
