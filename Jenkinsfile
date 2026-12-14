@@ -36,14 +36,6 @@ pipeline {
     }
 
     stage('Push to Docker Hub') {
-      when {
-        expression {
-          env.BRANCH_NAME == 'main' ||
-          env.GIT_BRANCH == 'main' ||
-          env.GIT_BRANCH == 'origin/main' ||
-          env.GIT_BRANCH == 'refs/remotes/origin/main'
-        }
-      }
       steps {
         withCredentials([
           usernamePassword(
