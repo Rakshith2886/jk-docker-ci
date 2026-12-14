@@ -5,6 +5,10 @@ pipeline {
     skipDefaultCheckout(true)
   }
 
+  triggers {
+    pollSCM('H/5 * * * *')
+  }
+
   environment {
     LOCAL_IMAGE_NAME = 'jk-docker-ci'
   }
@@ -35,7 +39,12 @@ pipeline {
 
     stage('Push to Docker Hub') {
       when {
-        branch 'main'
+        expression {
+          env.BRANCH_NAME == 'main' ||
+          env.GIT_BRANCH == 'main' ||
+          env.GIT_BRANCH == 'origin/main' ||
+          env.GIT_BRANCH == 'refs/remotes/origin/main'
+        }
       }
       steps {
         withCredentials([

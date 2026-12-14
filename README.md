@@ -20,18 +20,17 @@ docker build -t jk-docker-demo .
 docker run --rm -p 3000:3000 jk-docker-demo
 ```
 
-## Publish to Docker Hub
+## GitHub -> Jenkins -> Docker Hub
 
-Create a Docker Hub repository named `jk-docker-ci`. In the GitHub repository settings, add these Actions secrets:
+Create a Docker Hub repository named `jk-docker-ci`. In Jenkins, create a Pipeline job configured as **Pipeline script from SCM**:
 
-- `DOCKERHUB_USERNAME`: your Docker Hub username
-- `DOCKERHUB_TOKEN`: a Docker Hub access token
+- Repository: `https://github.com/Rakshith2886/jk-docker-ci.git`
+- Branch: `*/main`
+- Script path: `Jenkinsfile`
 
-The workflow in `.github/workflows/docker.yml` runs tests and builds the image for pull requests. Pushes to `main` and version tags (`v*`) publish to Docker Hub. Pull requests from forks can still build without registry secrets.
+Run the first build manually. The Jenkinsfile then polls GitHub every five minutes, tests and builds changes, and publishes build-number and `latest` tags to Docker Hub when `main` changes. Polling is used because `localhost:8080` cannot receive GitHub webhooks.
 
-## Run the Jenkins pipeline
-
-Configure a Jenkins Multibranch Pipeline for this GitHub repository on a Linux agent with Docker installed. Add a Jenkins username/password credential with ID `dockerhub-credentials`; use your Docker Hub username and an access token as the password. The pipeline tests and builds each branch, and publishes the build-number and `latest` tags to Docker Hub from `main`.
+Use a Linux Jenkins agent with Docker installed. Add a Jenkins username/password credential with ID `dockerhub-credentials`; use your Docker Hub username and an access token as the password.
 
 ## Push the project to GitHub
 
