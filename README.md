@@ -39,4 +39,4 @@ git branch -M main
 git push -u origin main
 ```
 
-After the GitHub Actions workflow succeeds on `main`, the image will be available as `ghcr.io/rakshith2886/jk:latest`.
+After the GitHub Actions workflow succeeds on `main`, the image will be available as `ghcr.io/rakshith2886/jk-docker-ci:latest`.

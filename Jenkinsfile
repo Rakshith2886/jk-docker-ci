@@ -6,7 +6,7 @@ pipeline {
   }
 
   environment {
-    IMAGE_NAME = 'ghcr.io/rakshith2886/jk'
+    IMAGE_NAME = 'ghcr.io/rakshith2886/jk-docker-ci'
   }
 
   stages {
