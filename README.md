@@ -20,13 +20,18 @@ docker build -t jk-docker-demo .
 docker run --rm -p 3000:3000 jk-docker-demo
 ```
 
-## Publish to GitHub Container Registry
+## Publish to Docker Hub
 
-The workflow in `.github/workflows/docker.yml` runs tests and builds the image for pull requests. Pushes to `main` and version tags (`v*`) build and publish to GHCR using the repository's `GITHUB_TOKEN`; no personal access token is needed. The repository must allow GitHub Actions to write packages.
+Create a Docker Hub repository named `jk-docker-ci`. In the GitHub repository settings, add these Actions secrets:
+
+- `DOCKERHUB_USERNAME`: your Docker Hub username
+- `DOCKERHUB_TOKEN`: a Docker Hub access token
+
+The workflow in `.github/workflows/docker.yml` runs tests and builds the image for pull requests. Pushes to `main` and version tags (`v*`) publish to Docker Hub. Pull requests from forks can still build without registry secrets.
 
 ## Run the Jenkins pipeline
 
-Configure a Jenkins Multibranch Pipeline for this GitHub repository on a Linux agent with Docker installed. Add a Jenkins username/password credential with ID `ghcr-credentials`; use your GitHub username and a personal access token with the `write:packages` scope. The pipeline tests and builds each branch, and publishes the build-number and `latest` tags to GHCR from `main`.
+Configure a Jenkins Multibranch Pipeline for this GitHub repository on a Linux agent with Docker installed. Add a Jenkins username/password credential with ID `dockerhub-credentials`; use your Docker Hub username and an access token as the password. The pipeline tests and builds each branch, and publishes the build-number and `latest` tags to Docker Hub from `main`.
 
 ## Push the project to GitHub
 
@@ -39,4 +44,4 @@ git branch -M main
 git push -u origin main
 ```
 
-After the GitHub Actions workflow succeeds on `main`, the image will be available as `ghcr.io/rakshith2886/jk-docker-ci:latest`.
+After either pipeline succeeds on `main`, the image will be available as `docker.io/<dockerhub-username>/jk-docker-ci:latest`.

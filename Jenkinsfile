@@ -6,7 +6,7 @@ pipeline {
   }
 
   environment {
-    IMAGE_NAME = 'ghcr.io/rakshith2886/jk-docker-ci'
+    LOCAL_IMAGE_NAME = 'jk-docker-ci'
   }
 
   stages {
@@ -26,30 +26,33 @@ pipeline {
       steps {
         sh '''
           docker build \
-            --tag "$IMAGE_NAME:$BUILD_NUMBER" \
-            --tag "$IMAGE_NAME:latest" \
+            --tag "$LOCAL_IMAGE_NAME:$BUILD_NUMBER" \
+            --tag "$LOCAL_IMAGE_NAME:latest" \
             .
         '''
       }
     }
 
-    stage('Push to GHCR') {
+    stage('Push to Docker Hub') {
       when {
         branch 'main'
       }
       steps {
         withCredentials([
           usernamePassword(
-            credentialsId: 'ghcr-credentials',
-            usernameVariable: 'GHCR_USERNAME',
-            passwordVariable: 'GHCR_TOKEN'
+            credentialsId: 'dockerhub-credentials',
+            usernameVariable: 'DOCKERHUB_USERNAME',
+            passwordVariable: 'DOCKERHUB_TOKEN'
           )
         ]) {
           sh '''
             set -e
-            trap 'docker logout ghcr.io' EXIT
-            printf '%s' "$GHCR_TOKEN" |
-              docker login ghcr.io --username "$GHCR_USERNAME" --password-stdin
+            IMAGE_NAME="$(printf '%s' "$DOCKERHUB_USERNAME" | tr '[:upper:]' '[:lower:]')/jk-docker-ci"
+            trap 'docker logout' EXIT
+            printf '%s' "$DOCKERHUB_TOKEN" |
+              docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+            docker tag "$LOCAL_IMAGE_NAME:$BUILD_NUMBER" "$IMAGE_NAME:$BUILD_NUMBER"
+            docker tag "$LOCAL_IMAGE_NAME:latest" "$IMAGE_NAME:latest"
             docker push "$IMAGE_NAME:$BUILD_NUMBER"
             docker push "$IMAGE_NAME:latest"
           '''
